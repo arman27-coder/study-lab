@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Study Lab | Interactive Modules</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        labDark: '#070709',
+                        labPanel: '#0a0a0d',
+                        labBorder: '#1f1f26',
+                        labText: '#8a8a99',
+                        accent: '#FF4400'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { 
+            background-color: #070709; 
+            color: #f0f0f5; 
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* --- Custom Scrollbar --- */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #070709; }
+        ::-webkit-scrollbar-thumb { background: #1f1f26; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3a3a45; }
+
+        /* --- Blueprint Grid Background --- */
+        .lab-grid {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.3;
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
+        }
+
+        /* --- Image Crosshairs (Lab Aesthetic) --- */
+        .project-item::before, .project-item::after {
+            content: ''; position: absolute; width: 100%; height: 100%;
+            border: 1px solid rgba(255,255,255,0.1); pointer-events: none; z-index: 20; transition: border-color 0.3s;
+        }
+        .project-item::before { top: -10px; left: -10px; border-right: none; border-bottom: none; width: 20px; height: 20px; }
+        .project-item::after { bottom: -10px; right: -10px; border-left: none; border-top: none; width: 20px; height: 20px; }
+        .project-item:hover::before, .project-item:hover::after { border-color: #FF4400; }
+
+        /* Container for the image itself */
+        .image-container {
+            width: 100%; height: 100%; overflow: hidden; position: relative;
+            background: #0a0a0d; border: 1px solid #1f1f26;
+        }
+        .image-container img {
+            width: 100%; height: 100%; object-fit: cover; filter: grayscale(80%) contrast(1.2);
+            transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1); transform: scale(1.02);
+        }
+        .project-item:hover .image-container img {
+            filter: grayscale(0%) contrast(1); transform: scale(1.05);
+        }
+
+        /* --- Text Reveal Animation --- */
+        .data-reveal {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.4s ease-out;
+        }
+        .data-reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Mobile specific bottom sticky panel */
+        @media (max-width: 1024px) {
+            .mobile-sticky-panel {
+                background: linear-gradient(to top, rgba(7,7,9,1) 50%, rgba(7,7,9,0.7) 80%, transparent 100%);
+                -webkit-backdrop-filter: blur(8px);
+                backdrop-filter: blur(8px);
+                mask-image: linear-gradient(to top, black 85%, transparent 100%);
+                -webkit-mask-image: linear-gradient(to top, black 85%, transparent 100%);
+            }
+            .no-scroll-overlay {
+                /* Allows the user to swipe to scroll anywhere on the screen, even over the text panel */
+                pointer-events: none; 
+            }
+            .interactive-element {
+                /* Re-enables clicking for the button */
+                pointer-events: auto;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-white selection:text-black">
+
+    <!-- Background -->
+    <div class="lab-grid"></div>
+
+    <div class="relative w-full min-h-screen flex flex-col lg:flex-row z-10">
+
+        <!-- LEFT PANEL: Sticky Lab Terminal -->
+        <aside class="fixed bottom-0 left-0 w-full lg:w-[45%] lg:h-screen lg:sticky lg:top-0 flex flex-col justify-end lg:justify-between p-5 md:p-12 z-50 mobile-sticky-panel no-scroll-overlay h-[45vh] lg:h-auto lg:border-r lg:border-labBorder lg:bg-labDark lg:pointer-events-auto">
+            
+            <!-- Header (Hidden on small mobile to save space, visible otherwise) -->
+            <div class="hidden lg:flex justify-between items-start w-full">
+                <div class="font-mono text-sm tracking-widest text-labText">
+                    SYS.DIR: <span class="text-white">/STUDY-LAB/</span>
+                </div>
+                <div class="font-mono text-xs text-labText animate-pulse">
+                    <i class="fa-solid fa-circle text-[8px] text-green-500 mr-2"></i>ONLINE
+                </div>
+            </div>
+
+            <!-- Dynamic Content Area -->
+            <div class="flex flex-col justify-end lg:justify-center flex-grow max-w-lg w-full">
+                <!-- Status/Tag -->
+                <div class="flex items-center gap-2 md:gap-3 mb-2 md:mb-6 data-reveal" id="ui-tag-wrapper">
+                    <span class="font-mono text-[10px] md:text-sm tracking-widest px-2 py-1 md:px-3 border rounded-sm bg-black/60 lg:bg-transparent backdrop-blur-md" id="ui-tag">
+                        [ WAITING FOR DATA ]
+                    </span>
+                    <span class="font-mono text-labText text-[10px] md:text-xs bg-black/60 lg:bg-transparent px-2 py-1 rounded-sm" id="ui-index">00 / 09</span>
+                </div>
+
+                <!-- Decrypting Title -->
+                <h1 class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-mono font-bold leading-tight mb-2 md:mb-4 tracking-tight drop-shadow-lg text-white" id="ui-title">
+                    SYSTEM_INIT
+                </h1>
+
+                <!-- Description -->
+                <p class="text-gray-200 lg:text-labText text-xs sm:text-sm md:text-base font-sans leading-relaxed mb-4 md:mb-8 h-16 sm:h-20 md:h-24 data-reveal drop-shadow-md" id="ui-desc">
+                    Scroll the terminal interface on the right to access the educational modules in this repository.
+                </p>
+
+                <!-- Action Button -->
+                <div class="data-reveal interactive-element" id="ui-btn-wrapper">
+                    <a href="#" id="ui-link" target="_blank" rel="noopener noreferrer" class="group relative inline-flex items-center gap-3 md:gap-4 px-6 py-3 md:px-8 md:py-4 bg-white text-black font-mono font-bold tracking-widest text-xs md:text-sm overflow-hidden rounded-sm hover:scale-[1.02] transition-transform shadow-lg">
+                        <span class="relative z-10">ENTER MODULE</span>
+                        <i class="fa-solid fa-arrow-right relative z-10 group-hover:translate-x-1 transition-transform"></i>
+                        <div class="absolute inset-0 bg-gray-200 transform scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-300 ease-out z-0"></div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Footer Specs -->
+            <div class="hidden lg:flex justify-between items-end w-full border-t border-labBorder pt-4 mt-8">
+                <div class="font-mono text-[10px] text-labText tracking-widest">
+                    V 2.0.4 <br>
+                    PROTOCOL: ASYNC
+                </div>
+                <!-- Abstract visual waveform -->
+                <div class="w-32 h-8 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxwYXRoIGQ9Ik0wLDUwIFExMCw0MCAyMCw1MCBUMDAsNTAgVDYwLDUwIFQ4MCw1MCBUMTAwLDUwIiBmaWxsPSJub25lIiBzdHJva2U9IiMzMzM0NDQiIHN0cm9rZS13aWR0aD0iMiIvPjwvc3ZnPg==')] opacity-50"></div>
+            </div>
+        </aside>
+
+        <!-- RIGHT PANEL: Scrollable Images -->
+        <main class="w-full lg:w-[55%] lg:ml-auto flex flex-col p-4 sm:p-8 md:p-12 gap-8 sm:gap-16 md:gap-32 pb-[50vh] lg:pb-[20vh] pt-6 lg:pt-12">
+            
+            <!-- Project 1 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="0">
+                <div class="image-container">
+                    <img src="abc-garden.jpg" alt="ABC Garden" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=ABC+Garden'">
+                </div>
+            </div>
+            
+            <!-- Project 2 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="1">
+                <div class="image-container">
+                    <img src="math-guru.jpg" alt="Math Guru" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=Math+Guru'">
+                </div>
+            </div>
+
+            <!-- Project 3 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="2">
+                <div class="image-container">
+                    <img src="multiply-mate.jpg" alt="Multiply Mate" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=Multiply+Mate'">
+                </div>
+            </div>
+
+            <!-- Project 4 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="3">
+                <div class="image-container">
+                    <img src="bio-quizzed.jpg" alt="Bio Quizzed" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=Bio+Quizzed'">
+                </div>
+            </div>
+
+            <!-- Project 5 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="4">
+                <div class="image-container">
+                    <img src="word-hunt.jpg" alt="Word Hunt" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=Word+Hunt'">
+                </div>
+            </div>
+
+            <!-- Project 6 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="5">
+                <div class="image-container">
+                    <img src="recall-race.jpg" alt="Recall Race" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=Recall+Race'">
+                </div>
+            </div>
+
+            <!-- Project 7 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="6">
+                <div class="image-container">
+                    <img src="tile-shuffle.jpg" alt="Tile Shuffle" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=Tile+Shuffle'">
+                </div>
+            </div>
+
+            <!-- Project 8 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="7">
+                <div class="image-container">
+                    <img src="word-scramble.jpg" alt="Word Scramble" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=Word+Scramble'">
+                </div>
+            </div>
+
+            <!-- Project 9 -->
+            <div class="project-item relative w-full aspect-[4/3] cursor-pointer" data-index="8">
+                <div class="image-container">
+                    <img src="riddlerush.png" alt="RiddleRush" onerror="this.src='https://placehold.co/1000x750/0a0a0d/333344?text=RiddleRush'">
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Project Data ---
+            const projects = [
+                { title: "ABC Garden", desc: "Interactive learning environment designed to reinforce early literacy, phonetics, and alphabetic fundamentals.", tag: "FUNDAMENTALS", link: "https://abc-gardenn.netlify.app", color: "#FF4400" },
+                { title: "Math Guru", desc: "Advanced arithmetic challenges and mathematical problem-solving modules for analytical mind training.", tag: "MATHEMATICS", link: "https://math-guru.netlify.app", color: "#44FF00" },
+                { title: "Multiply Mate", desc: "Gamified multiplication tables and rapid mental math drills optimized for quick cognitive response.", tag: "MATHEMATICS", link: "https://multiply-mate.netlify.app", color: "#00E5FF" },
+                { title: "Bio Quizzed", desc: "Comprehensive biological sciences trivia and cognitive assessment covering anatomy to ecosystems.", tag: "SCIENCE", link: "https://bio-quizzed.netlify.app", color: "#B000FF" },
+                { title: "Word Hunt", desc: "Vocabulary expansion and pattern recognition utility facilitated through hidden word discovery.", tag: "LINGUISTICS", link: "https://word-huntt.netlify.app", color: "#FF00AA" },
+                { title: "Recall Race", desc: "High-speed memory retention training and spatial recall exercises to test short-term working memory.", tag: "COGNITIVE", link: "https://recall-race.netlify.app", color: "#FFD500" },
+                { title: "Tile Shuffle", desc: "Spatial reasoning and strategic puzzle mechanics requiring multi-step logic and forward planning.", tag: "LOGIC", link: "https://tile-shuffle.netlify.app", color: "#FF6600" },
+                { title: "Word Scramble", desc: "Anagram decoding interface aimed at rapid cognitive word formulation and spelling accuracy.", tag: "LINGUISTICS", link: "https://word-scrambleee.netlify.app", color: "#00FF88" },
+                { title: "RiddleRush", desc: "Lateral thinking puzzles and high-pressure riddles engineered to test out-of-the-box deduction.", tag: "LOGIC", link: "https://riddlerush.netlify.app", color: "#FF0044" }
+            ];
+
+            // --- DOM Elements ---
+            const uiTitle = document.getElementById('ui-title');
+            const uiDesc = document.getElementById('ui-desc');
+            const uiTag = document.getElementById('ui-tag');
+            const uiIndex = document.getElementById('ui-index');
+            const uiLink = document.getElementById('ui-link');
+            const dataReveals = document.querySelectorAll('.data-reveal');
+
+            // --- Text Scramble Animation Function ---
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()";
+            let interval = null;
+
+            function scrambleText(element, newText) {
+                let iteration = 0;
+                clearInterval(interval);
+                
+                interval = setInterval(() => {
+                    element.innerText = newText
+                        .split("")
+                        .map((letter, index) => {
+                            if(index < iteration) return newText[index];
+                            return letters[Math.floor(Math.random() * 42)];
+                        })
+                        .join("");
+                    
+                    if(iteration >= newText.length){ 
+                        clearInterval(interval);
+                    }
+                    // Speed of decryption (higher is faster)
+                    iteration += 1 / 2; 
+                }, 30);
+            }
+
+            // --- UI Update Function ---
+            let activeIndex = -1;
+
+            function updateTerminal(index) {
+                if (index === activeIndex) return; // Prevent unnecessary re-renders
+                activeIndex = index;
+                const data = projects[index];
+
+                // Hide elements briefly for a flicker effect
+                dataReveals.forEach(el => el.classList.remove('active'));
+
+                setTimeout(() => {
+                    // Scramble Title
+                    scrambleText(uiTitle, data.title.toUpperCase());
+                    
+                    // Update Content
+                    uiDesc.innerText = data.desc;
+                    uiTag.innerText = `[ ${data.tag} ]`;
+                    uiTag.style.borderColor = data.color;
+                    uiTag.style.color = data.color;
+                    
+                    // Format Index (e.g., 01 / 09)
+                    const formattedIndex = (index + 1).toString().padStart(2, '0');
+                    const total = projects.length.toString().padStart(2, '0');
+                    uiIndex.innerText = `${formattedIndex} / ${total}`;
+
+                    // Update Link
+                    uiLink.href = data.link;
+
+                    // Show elements
+                    dataReveals.forEach(el => el.classList.add('active'));
+                }, 150); // slight delay to feel like "fetching data"
+            }
+
+            // --- Scroll Observer Logic ---
+            // Triggers when an image enters the middle of the viewport
+            const observerOptions = {
+                root: null,
+                // Adjusted rootMargin to better account for the mobile overlay covering the bottom 45%
+                rootMargin: '-25% 0px -45% 0px', 
+                threshold: 0
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                // Find the intersecting entry
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const index = parseInt(entry.target.getAttribute('data-index'));
+                        updateTerminal(index);
+                    }
+                });
+            }, observerOptions);
+
+            // Attach observer to all projects
+            document.querySelectorAll('.project-item').forEach(item => {
+                observer.observe(item);
+                
+                // Allow clicking images to also trigger the update manually
+                item.addEventListener('click', () => {
+                    const index = parseInt(item.getAttribute('data-index'));
+                    updateTerminal(index);
+                    // smoothly scroll it to center
+                    item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            });
+
+            // Initialize first item
+            setTimeout(() => updateTerminal(0), 500);
+        });
+    </script>
+</body>
+</html>
